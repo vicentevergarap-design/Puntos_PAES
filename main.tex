@@ -1,0 +1,102 @@
+
+\documentclass[a4paper,10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{coffeestains}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\title{\vspace{-1.7cm}75 respuestas, mil puntos:\\[2pt]Tres curvas para descifrar la PAES}
+\author{Vicente Vergara}
+\date{11 de diciembre de 2026}
+
+\begin{document}
+
+\maketitle
+\coffeestainA{0.13}{0.20}{18}{10.6cm}{24.9cm}
+
+\begin{abstract}
+¿Puede una ecuación imitar una tabla de puntajes? Se analizaron 76 equivalencias oficiales de la PAES de Ciencias-Física, ajustando tres modelos distintos con Python y SciPy. Se compararon sus errores y se examinaron los límites de la aproximación, especialmente en el puntaje máximo.
+\end{abstract}
+
+\section{Introducción}
+
+La PAES transforma el número de respuestas correctas consideradas ($P$) en un puntaje de 100 a 1000 ($S$). En Física se contabilizan 75 de las 80 preguntas \cite{demre2026}. Aunque la tabla parece dibujar una curva suave, sus extremos guardan cambios importantes. Para llevar a cabo el análisis, se propusieron tres expresiones y se comparó qué tan bien se acercaba cada una a los datos.
+
+\section{Metodología}
+
+Para obtener los datos, se utilizó inteligencia artificial como herramienta de apoyo para extraer las 76 equivalencias de la tabla oficial del DEMRE y organizarlas en un archivo CSV. Luego, los pares $(P,S)$ se leyeron con \texttt{numpy.loadtxt}. Para facilitar el ajuste, se normalizó la variable independiente como $x=P/75$, obteniendo valores entre 0 y 1. Utilizando \texttt{scipy.optimize.curve\_fit} \cite{virtanen2020}, se ajustaron por separado los parámetros de tres funciones matemáticas. Las ecuaciones obtenidas fueron:
+
+\begin{align}
+\widehat S_L(x) &= 170.30+725.24x,
+\label{eq:recta}\\
+\widehat S_C(x) &= 105.79+1495.80x-1895.20x^2
+\notag\\
+&\quad+1244.11x^3,
+\label{eq:cubica}\\
+\widehat S_E(x) &= 247.73+580.63x-153.97e^{-x/0.1093}
+\notag\\
+&\quad+149.53e^{(x-1)/0.0780}.
+\label{eq:exponencial}
+\end{align}
+
+La primera función es lineal, la segunda es cúbica y la tercera agrega correcciones exponenciales cerca de los extremos. Estas expresiones corresponden a modelos empíricos, no a fórmulas utilizadas por el DEMRE.
+
+Para comparar su precisión se calcularon la raíz del error cuadrático medio (RMSE) y el coeficiente de determinación $R^2$:
+
+\begin{equation}
+\mathrm{RMSE}=
+\sqrt{\frac{1}{N}\sum_{i=1}^{N}(S_i-\widehat S_i)^2},
+\qquad
+R^2=1-\frac{\sum_i(S_i-\widehat S_i)^2}
+{\sum_i(S_i-\overline S)^2}.
+\label{eq:metricas}
+\end{equation}
+
+Aquí $S_i$ es el puntaje oficial y $\widehat S_i$ la predicción. No se utilizó $\chi^2$ porque la tabla no entrega incertidumbres de medición.
+
+\section{Resultados}
+
+La Tabla~\ref{tab:comparacion} muestra que el modelo exponencial obtuvo el menor RMSE y error máximo. La recta, aunque sigue la tendencia general, pierde precisión en los extremos.
+
+\begin{table}[H]
+\centering
+\caption{Calidad de los ajustes. Los errores están expresados en puntos PAES.}
+\label{tab:comparacion}
+\begin{tabular}{lccc}
+\toprule
+Modelo & RMSE & $R^2$ & Error máximo \\
+\midrule
+Lineal & 25.88 & 0.98534 & 104.46 \\
+Cúbico & 8.23 & 0.99852 & 49.50 \\
+Exponencial & 5.46 & 0.99935 & 22.13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Es importante tener en cuenta que cada modelo contiene una cantidad diferente de parámetros. La recta utiliza dos, la cúbica cuatro y la exponencial seis. Esto le da mayor alcance a la última función, pero obtener un error menor con los mismos datos no significa necesariamente que sea mejor para realizar nuevas predicciones.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\textwidth]{ajuste_paes.png}
+\caption{Tabla oficial y las tres funciones ajustadas con Python.}
+\label{fig:ajuste}
+\end{figure}
+
+\section{Conclusión}
+
+Tres funciones entraron en competencia para intentar descifrar la PAES. La exponencial ganó la competencia, con un RMSE de apenas 5,46 puntos y un coeficiente de determinación de 0,99935. Sin embargo, la PAES tenía guardada una última sorpresa. Pasar de 74 a 75 respuestas correctas significa saltar de 930 a 1000 puntos. Incluso la función ganadora solo consiguió llegar a los 978 puntos. Irónicamente, ni siquiera el mejor modelo logró obtener el puntaje máximo. En el otro extremo ocurrió algo similar, con cero respuestas correctas, el modelo estimó aproximadamente 94 puntos, frente a los 100 oficiales. Estos casos borde muestran que un buen ajuste no garantiza una predicción exacta en todos los puntos. Este proyecto me permitió comprender mejor cómo funciona el ajuste de curvas con Python y cómo comparar distintas funciones utilizando el RMSE y el coeficiente de determinación. También aprendí que una función más compleja puede ajustarse mejor a los datos, pero eso no significa que sus predicciones sean siempre más precisas.
+
+Al final, conseguí que Python aprendiera bastante sobre la PAES, aunque todavía le faltaron 22 puntos para llegar al puntaje nacional. 
+
+\bibliographystyle{plain}
+\bibliography{referencias}
+
+\end{document}
